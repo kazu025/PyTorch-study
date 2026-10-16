@@ -1,13 +1,13 @@
 # モデルの保存・読み込みと推論
 
-PyTorchで学習したモデルを保存して再利用し、学習と推論の分離、予測の可視化、汎化性能の評価を学びます。
+PyTorchで学習したモデルを保存して再利用し、学習と推論の分離、予測の可視化、基本的な評価を学びます。
 
 ## 構成
 
 | ファイル・ディレクトリ | 内容 |
 | --- | --- |
 | [10_model_save_load.py](10_model_save_load.py) | モデルの保存と読み込み |
-| [11_train_inference/](11_train_inference/README.md) | 学習・推論の分離、可視化、データ分割、オプティマイザ比較、過学習 |
+| [11_train_inference/](11_train_inference/README.md) | 学習・推論の分離、可視化、データ分割、オプティマイザ比較 |
 
 添付資料で確認できたファイルを掲載しています。
 
@@ -18,7 +18,8 @@ PyTorchで学習したモデルを保存して再利用し、学習と推論の�
 3. `12_plot_prediction.py` で正解と予測を可視化する。
 4. `13_train_test_split.py` で学習・テスト誤差と範囲外の予測を確認する。
 5. [SGDとAdamの比較](11_train_inference/compare_optimizers.md) で更新方法の違いを確認する。
-6. `14_overfitting.py` で最良時点と最終時点の検証損失を比較する。
+
+次は [07_generalization](../07_generalization/README.md) で、過学習とその対策を学びます。
 
 ## 実行例
 

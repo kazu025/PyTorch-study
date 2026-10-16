@@ -1,8 +1,8 @@
 # 学習と推論の分離・評価
 
-`y = x²` の近似を通して、モデル定義、学習、保存、推論を分離し、予測精度・汎化・過学習を確認するサンプルです。
+`y = x²` の近似を通して、モデル定義、学習、保存、推論を分離し、予測精度と汎化を確認するサンプルです。
 
-[上位ディレクトリ](../README.md) / [SGDとAdamの比較](compare_optimizers.md)
+[上位ディレクトリ](../README.md) / [SGDとAdamの比較](compare_optimizers.md) / [次の章：汎化性能と過学習対策](../../07_generalization/README.md)
 
 ## ファイルと学習順序
 
@@ -14,7 +14,6 @@
 | [12_plot_prediction.py](12_plot_prediction.py) | 正解と予測の可視化、MSE・MAEの確認 |
 | [13_train_test_split.py](13_train_test_split.py) | 学習・テスト分割、範囲外の予測、パラメータ数の確認 |
 | [13_compare_optimizers.py](13_compare_optimizers.py) | SGDとAdamの比較 |
-| [14_overfitting.py](14_overfitting.py) | 学習損失と検証損失、最良時点と最終時点の比較 |
 
 `13_` で始まる2ファイルは別の実験です。既存のファイル名を維持しています。
 
@@ -28,7 +27,6 @@ python .\06_model_inference\11_train_inference\predict.py
 python .\06_model_inference\11_train_inference\12_plot_prediction.py
 python .\06_model_inference\11_train_inference\13_train_test_split.py
 python .\06_model_inference\11_train_inference\13_compare_optimizers.py
-python .\06_model_inference\11_train_inference\14_overfitting.py
 ```
 
 `train.py` は自身と同じディレクトリに `model.pth` を保存します。`predict.py` と `12_plot_prediction.py` の実行前に学習を済ませてください。比較実験の詳細は [compare_optimizers.md](compare_optimizers.md) を参照してください。
@@ -81,24 +79,10 @@ MSEは誤差の二乗の平均、MAEは誤差の絶対値の平均です。
 
 この条件ではAdamの損失が小さくなりました。詳細と比較条件は [比較ノート](compare_optimizers.md) にまとめています。
 
-### 過学習
-
-| 項目 | 値 |
-| --- | ---: |
-| 最良Epoch（ログ表記） | 21 |
-| 最良Validation | 0.044558 |
-| 最終Validation（epoch=4999） | 0.132165 |
-
-最終時点の学習損失は表示上 `0.000000` ですが、検証損失は最良時点より大きくなっています。学習データへの適合だけでモデルを選ばず、検証損失が最小となる時点を確認します。表示のゼロは丸めによるもので、厳密なゼロを意味しません。
-
-![学習損失と検証損失](14_loss.png)
-
-![最良モデルと最終モデルの予測比較](14_prediction.png)
-
-画像はこのREADMEと同じディレクトリに配置します。元資料の画像参照名を維持しています。
-
 ## 学習のつながり
 
-隠れ層とReLU → `nn.Module` によるモデル定義 → 保存・読み込み → 学習と推論の分離 → 可視化 → データ分割 → 更新方法の比較 → 過学習の確認、の順に理解を深めます。
+隠れ層とReLU → `nn.Module` によるモデル定義 → 保存・読み込み → 学習と推論の分離 → 可視化 → データ分割 → 更新方法の比較、の順に理解を深めます。
+
+次の [07_generalization](../../07_generalization/README.md) では、過学習の観察、Early Stopping、Weight Decayへ進みます。
 
 学習と推論を分ける構成は実際のアプリケーションにも使えます。STM32などのマイコンへの展開には、別途モデル変換や対応する推論ランタイムが必要です。

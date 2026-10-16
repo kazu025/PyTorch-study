@@ -75,4 +75,4 @@ Adam = 0.000494
 2. 2000回の学習後、正解の放物線と各モデルの予測を比較する。
 3. 学習率や学習回数を変えたとき、結果がどう変わるかを調べる。
 
-汎化性能は別の評価が必要です。[13_train_test_split.py](13_train_test_split.py) と [14_overfitting.py](14_overfitting.py) につなげて確認します。
+汎化性能は別の評価が必要です。[13_train_test_split.py](13_train_test_split.py) と、次章の [汎化性能と過学習対策](../../07_generalization/README.md) につなげて確認します。
