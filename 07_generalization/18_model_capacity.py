@@ -120,7 +120,7 @@ def train_model(model_class, label):
 
         y_pred = model(x_train)
         train_loss = criterion(y_pred, y_train)
-
+        print(f"=== train_loss : {train_loss}")
         optimizer.zero_grad()
         train_loss.backward()
         optimizer.step()
