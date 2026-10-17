@@ -1,10 +1,10 @@
 # PyTorch 学習ノート
 
-PyTorchの学習用サンプルと実行結果をまとめるリポジトリです。Tensorの基本から、ニューラルネットワークの学習、モデルの保存・推論、汎化性能と過学習対策へ順に進みます。
+PyTorchの学習用サンプルと実行結果をまとめるリポジトリです。Tensorの基本から、ニューラルネットワークの学習、モデルの保存・推論、汎化性能、分類、ミニバッチ学習へ順に進みます。
 
 ## 学習内容
 
-01から07の順に進めます。各章のREADMEに、サンプルの説明と実行方法をまとめています。
+01から09の順に進めます。各章のREADMEに、サンプルの説明と実行方法をまとめています。
 
 | ディレクトリ | 内容 |
 | --- | --- |
@@ -15,6 +15,8 @@ PyTorchの学習用サンプルと実行結果をまとめるリポジトリで�
 | [05_neural_network](05_neural_network/README.md) | 隠れ層とReLU、`nn.Sequential`、`nn.Module` |
 | [06_model_inference](06_model_inference/README.md) | モデルの保存・読み込み、学習と推論の分離、予測の可視化 |
 | [07_generalization](07_generalization/README.md) | 過学習、Early Stopping、Weight Decay、Dropout、モデル容量 |
+| [08_classification](08_classification/README.md) | 二値・多クラス分類、Sigmoid、Softmax、BCE、Cross Entropy |
+| [09_data_loading](09_data_loading/README.md) | TensorDataset、DataLoader、ミニバッチ学習、データのシャッフル |
 
 ## ディレクトリ構成
 
@@ -27,7 +29,9 @@ PyTorchの学習用サンプルと実行結果をまとめるリポジトリで�
 ├── 05_neural_network/
 ├── 06_model_inference/
 │   └── 11_train_inference/
-└── 07_generalization/
+├── 07_generalization/
+├── 08_classification/
+└── 09_data_loading/
 ```
 
 ## 学習の流れ
@@ -39,6 +43,8 @@ PyTorchの学習用サンプルと実行結果をまとめるリポジトリで�
 5. 隠れ層と活性化関数を持つニューラルネットワークを構築する。
 6. 学習済みパラメータを保存し、別のプログラムで推論する。
 7. 検証データを使って過学習を確認し、Early Stopping、Weight Decay、Dropout、モデル容量の調整を試す。
+8. Logitと確率の関係を理解し、二値分類と多クラス分類を学習・評価する。
+9. DatasetとDataLoaderを使い、データをミニバッチ単位で学習する。
 
 ## 実行環境
 
@@ -62,6 +68,8 @@ python .\01_tensor_basic\01_create_tensor.py
 python .\06_model_inference\11_train_inference\train.py
 python .\06_model_inference\11_train_inference\predict.py
 python .\07_generalization\15_early_stopping.py
+python .\08_classification\19_binary_classification.py
+python .\09_data_loading\21_minibatch_training.py
 ```
 
 各章の実行順序と確認済み結果は、それぞれのREADMEを参照してください。

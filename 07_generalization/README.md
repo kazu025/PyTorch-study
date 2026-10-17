@@ -2,7 +2,7 @@
 
 ノイズを含む少数の学習データを使い、過学習の観察、Early Stopping、Weight Decay、Dropout、モデル容量を順に学びます。
 
-[プロジェクトのREADME](../README.md) / [前の章：モデルの保存・読み込みと推論](../06_model_inference/README.md)
+[プロジェクトのREADME](../README.md) / [前の章：モデルの保存・読み込みと推論](../06_model_inference/README.md) / [次の章：二値分類](../08_classification/README.md)
 
 ## ファイルと学習順序
 
