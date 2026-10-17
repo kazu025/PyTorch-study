@@ -72,10 +72,12 @@ y_test = y[train_size:]
 # -----------------------------------
 # 3. DatasetとDataLoader
 # -----------------------------------
+# TensorDataset: 入力データを正解ラベルをセットで管理するための入れ物
+# 入力ラベルと正解ラベルが組にして管理できる
 train_dataset = TensorDataset(x_train, y_train)
 
 batch_size = 32
-
+# DataLoader: セットにしたデータを順番に取り出せる
 train_loader = DataLoader(
     train_dataset,
     batch_size=batch_size,
