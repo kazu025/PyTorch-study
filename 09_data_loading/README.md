@@ -2,7 +2,7 @@
 
 `TensorDataset` と `DataLoader` を使い、学習データを小さなまとまりに分けて学習する方法を学びます。
 
-[プロジェクトのREADME](../README.md) / [前の章：分類](../08_classification/README.md)
+[プロジェクトのREADME](../README.md) / [前の章：分類](../08_classification/README.md) / [次の章：データの前処理](../10_data_preprocessing/README.md)
 
 ## ファイルと学習内容
 

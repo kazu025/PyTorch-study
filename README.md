@@ -1,10 +1,10 @@
 # PyTorch 学習ノート
 
-PyTorchの学習用サンプルと実行結果をまとめるリポジトリです。Tensorの基本から、ニューラルネットワークの学習、モデルの保存・推論、汎化性能、分類、ミニバッチ学習へ順に進みます。
+PyTorchの学習用サンプルと実行結果をまとめるリポジトリです。Tensorの基本から、ニューラルネットワークの学習、モデルの保存・推論、汎化性能、分類、ミニバッチ学習、データの前処理へ順に進みます。
 
 ## 学習内容
 
-01から09の順に進めます。各章のREADMEに、サンプルの説明と実行方法をまとめています。
+01から10の順に進めます。各章のREADMEに、サンプルの説明と実行方法をまとめています。
 
 損失関数、最適化手法、学習・検証・評価の共通した流れは、[PyTorchの損失関数・最適化手法・学習と評価](training_and_evaluation.md)にまとめています。
 
@@ -19,6 +19,7 @@ PyTorchの学習用サンプルと実行結果をまとめるリポジトリで�
 | [07_generalization](07_generalization/README.md) | 過学習、Early Stopping、Weight Decay、Dropout、モデル容量 |
 | [08_classification](08_classification/README.md) | 二値・多クラス分類、Sigmoid、Softmax、BCE、Cross Entropy |
 | [09_data_loading](09_data_loading/README.md) | TensorDataset、DataLoader、ミニバッチ学習、データのシャッフル |
+| [10_data_preprocessing](10_data_preprocessing/README.md) | 標準化、Min-Max Scaling、欠損値補完、One-hot Encoding |
 
 ## ディレクトリ構成
 
@@ -33,7 +34,8 @@ PyTorchの学習用サンプルと実行結果をまとめるリポジトリで�
 │   └── 11_train_inference/
 ├── 07_generalization/
 ├── 08_classification/
-└── 09_data_loading/
+├── 09_data_loading/
+└── 10_data_preprocessing/
 ```
 
 ## 学習の流れ
@@ -47,6 +49,7 @@ PyTorchの学習用サンプルと実行結果をまとめるリポジトリで�
 7. 検証データを使って過学習を確認し、Early Stopping、Weight Decay、Dropout、モデル容量の調整を試す。
 8. Logitと確率の関係を理解し、二値分類と多クラス分類を学習・評価する。
 9. DatasetとDataLoaderを使い、データをミニバッチ単位で学習する。
+10. 数値・欠損値・カテゴリを、モデルが学習しやすい形式へ前処理する。
 
 ## 実行環境
 
@@ -72,6 +75,7 @@ python .\06_model_inference\11_train_inference\predict.py
 python .\07_generalization\15_early_stopping.py
 python .\08_classification\19_binary_classification.py
 python .\09_data_loading\21_minibatch_training.py
+python .\10_data_preprocessing\24_feature_standardization.py
 ```
 
 各章の実行順序と確認済み結果は、それぞれのREADMEを参照してください。
