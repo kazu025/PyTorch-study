@@ -23,7 +23,7 @@ from torch.utils.data import DataLoader, TensorDataset
 # 1. 乱数の固定と出力先
 # -----------------------------------
 torch.manual_seed(0)
-
+# 
 output_dir = Path(__file__).resolve().parent
 
 
@@ -149,7 +149,6 @@ def evaluate_model(model, data_loader, criterion):
     accuracy = correct_count / data_count
 
     return average_loss, accuracy
-
 
 # -----------------------------------
 # 6. モデルと学習条件

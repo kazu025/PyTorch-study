@@ -2,7 +2,7 @@
 
 モデルへ入力する前に、特徴量の値を学習しやすい範囲へ整える方法を学びます。
 
-[プロジェクトのREADME](../README.md) / [前の章：データの読み込みとミニバッチ学習](../09_data_loading/README.md)
+[プロジェクトのREADME](../README.md) / [前の章：データの読み込みとミニバッチ学習](../09_data_loading/README.md) / [次の章：モデルの評価](../11_model_evaluation/README.md)
 
 ## ファイルと学習内容
 

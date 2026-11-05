@@ -2,3 +2,6 @@
 __pycache__/
 *.py[cod]
 model.pth
+
+
+99_playground/
