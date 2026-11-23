@@ -83,6 +83,7 @@ python .\11_model_evaluation\29_binary_classification_metrics.py
 python .\11_model_evaluation\30_classification_threshold.py
 python .\11_model_evaluation\31_roc_curve_auc.py
 python .\11_model_evaluation\32_multiclass_classification_metrics.py
+python .\11_model_evaluation\33_k_fold_cross_validation.py
 ```
 
 各章の実行順序と確認済み結果は、それぞれのREADMEを参照してください。

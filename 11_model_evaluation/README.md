@@ -12,6 +12,7 @@
 | [30_classification_threshold.py](30_classification_threshold.py) | 判定しきい値によるPrecisionとRecallの変化 |
 | [31_roc_curve_auc.py](31_roc_curve_auc.py) | ROC曲線とAUCによる二値分類モデルの評価 |
 | [32_multiclass_classification_metrics.py](32_multiclass_classification_metrics.py) | 3クラスの混同行列とクラスごとの評価指標 |
+| [33_k_fold_cross_validation.py](33_k_fold_cross_validation.py) | 5分割交差検証によるモデルの評価 |
 
 ## Accuracyだけでは分からないこと
 
@@ -284,3 +285,44 @@ Macro F1        = 0.8736
 クラス2は4件すべてを発見したためRecallは100%です。一方、クラス2と予測した6件のうち正解は4件なので、Precisionは66.67%です。
 
 ![多クラス混同行列](32_confusion_matrix.png)
+
+## 33番：K分割交差検証
+
+1回だけ訓練データと検証データに分けると、偶然どのデータが検証側に入ったかによって評価結果が変わることがあります。
+
+K分割交差検証では、データをK個のグループに分け、検証に使用するグループを入れ替えながらK回学習・評価します。
+
+```text
+1回目：Fold 1を検証、Fold 2～5を学習
+2回目：Fold 2を検証、Fold 1・3～5を学習
+3回目：Fold 3を検証、それ以外を学習
+4回目：Fold 4を検証、それ以外を学習
+5回目：Fold 5を検証、それ以外を学習
+```
+
+各回は、前回学習した重みを引き継がず、新しいモデルを作って最初から学習します。最後に5回のAccuracyの平均と標準偏差を確認します。
+
+実行方法です。
+
+```powershell
+python .\11_model_evaluation\33_k_fold_cross_validation.py
+```
+
+確認済み実行結果です。
+
+| 検証に使用したFold | Accuracy |
+| ---: | ---: |
+| 1 | 88.33% |
+| 2 | 98.33% |
+| 3 | 85.00% |
+| 4 | 95.00% |
+| 5 | 96.67% |
+
+```text
+Mean Accuracy       = 92.67%
+Standard Deviation  = 5.12%
+```
+
+同じモデルと学習条件でも、検証データの違いによってAccuracyは85.00%から98.33%まで変化しました。1回の結果だけでなく、平均とばらつきを確認する意味が分かります。
+
+![5分割交差検証](33_k_fold_accuracy.png)
