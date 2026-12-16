@@ -1,0 +1,685 @@
+# PyTorch・Digital Twin週次講座
+
+## 第11回：未知データを使ったモデルの予測性能の評価
+
+- 学習日：2026年12月16日（水）
+- 学習テーマ：学習済みモデルの評価
+- 学習目標：Training LossとTest Lossの違いを理解し、未知データに対するモデルの予測性能を確認する。
+- 今回の重要概念：**汎化性能（Generalization Performance）**
+
+---
+
+## 1. 前回の復習：推論（Inference）
+
+第10回では、学習済みモデルを使った推論を学習した。
+
+モデルは、次の線形回帰モデルである。
+
+$$
+\hat{y}=wx+b
+$$
+
+学習データには、次の関係がある。
+
+$$
+y=2x+1
+$$
+
+学習によって、重みとバイアスを以下の値に近づける。
+
+$$
+w\approx2,\qquad b\approx1
+$$
+
+### 推論時の基本コード
+
+```python
+model.eval()
+
+with torch.no_grad():
+    y_pred = model(x_test)
+```
+
+- `model.eval()`：モデルを評価モードに切り替える。
+- `torch.no_grad()`：自動微分の追跡を無効化する。
+- `model(x_test)`：学習済みモデルで予測する。
+
+推論では、通常、`backward()` や `optimizer.step()` は実行しない。
+
+**今回の学習では、予測値を計算するだけでなく、その予測がどの程度正しいかを評価する。**
+
+---
+
+## 2. なぜモデルの評価が必要なのか
+
+ニューラルネットワークでは、学習データに対する損失を小さくするようにパラメータを更新する。
+
+しかし、学習データに対する損失が小さくても、未知データを正しく予測できるとは限らない。
+
+例えば、学習に使用した4件のデータについて、ほぼ正確に予測できたとしても、新しい入力に対して正確に予測できる保証はない。
+
+### 汎化性能とは
+
+**汎化性能（Generalization Performance）**とは、学習に使用していないデータに対して、モデルが適切に予測できる能力のことである。
+
+学習データだけでなく、評価データを使って性能を確認する必要がある。
+
+### 学習と評価の関係
+
+```text
+             取得したデータ
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+      学習データ         評価データ
+      Train Data         Test Data
+          |                 |
+          v                 |
+       モデル学習            |
+          |                 |
+          v                 |
+       学習済みモデル <------+
+                   |
+                   v
+                推論処理
+                   |
+                   v
+           正解値と予測値を比較
+                   |
+                   v
+               Test Loss
+```
+
+評価データは、モデルのパラメータ更新には使用しない。
+
+---
+
+## 3. 今回使用するデータ
+
+### 学習データ（Training Data）
+
+| 入力 x | 正解値 y |
+|---:|---:|
+| 1.0 | 3.0 |
+| 2.0 | 5.0 |
+| 3.0 | 7.0 |
+| 4.0 | 9.0 |
+
+学習データは4件。
+
+すべて、
+
+$$
+y=2x+1
+$$
+
+という関係を持つ。
+
+### 評価データ（Test Data）
+
+| 入力 x | 正解値 y |
+|---:|---:|
+| 1.5 | 4.0 |
+| 2.5 | 6.0 |
+| 3.5 | 8.0 |
+
+評価データは3件。
+
+これらは学習に使用しない。
+
+また、今回は学習範囲内の未知データを使用しているため、**内挿（Interpolation）に対する評価**となる。
+
+---
+
+## 4. Training LossとTest Loss
+
+今回は損失関数として、これまでと同じ平均二乗誤差（MSE）を使用する。
+
+$$
+\boxed{
+L=\frac{1}{N}\sum_{i=1}^{N}(\hat{y}_i-y_i)^2
+}
+$$
+
+### ① Training Loss
+
+学習データに対する予測誤差を表す。
+
+$$
+L_{\mathrm{train}}
+=
+\frac{1}{N_{\mathrm{train}}}
+\sum_{i=1}^{N_{\mathrm{train}}}
+(\hat{y}_i-y_i)^2
+$$
+
+今回、学習データは4件なので、
+
+$$
+L_{\mathrm{train}}
+=
+\frac{1}{4}
+\sum_{i=1}^{4}(\hat{y}_i-y_i)^2
+$$
+
+となる。
+
+### ② Test Loss
+
+学習に使用していない評価データに対する予測誤差を表す。
+
+$$
+L_{\mathrm{test}}
+=
+\frac{1}{N_{\mathrm{test}}}
+\sum_{i=1}^{N_{\mathrm{test}}}
+(\hat{y}_i-y_i)^2
+$$
+
+今回、評価データは3件なので、
+
+$$
+L_{\mathrm{test}}
+=
+\frac{1}{3}
+\sum_{i=1}^{3}(\hat{y}_i-y_i)^2
+$$
+
+となる。
+
+### 比較
+
+| 項目 | Training Loss | Test Loss |
+|---|---|---|
+| 対象 | 学習データ | 未学習データ |
+| 損失関数 | MSELoss | MSELoss |
+| 目的 | 学習状況の確認 | 未知データへの予測性能の確認 |
+| パラメータ更新 | 学習時に利用 | 利用しない |
+
+**重要：計算式は同じでも、評価に使用するデータが異なる。**
+
+---
+
+## 5. Pythonによるモデル評価
+
+保存先：
+
+`90_weekly_review/04_training_loop/05_model_evaluation.py`
+
+```python
+import torch
+import torch.nn as nn
+
+# 1. 学習データ
+x_train = torch.tensor([
+    [1.0], [2.0], [3.0], [4.0]
+])
+
+y_train = torch.tensor([
+    [3.0], [5.0], [7.0], [9.0]
+])
+
+# 2. 評価データ
+x_test = torch.tensor([
+    [1.5], [2.5], [3.5]
+])
+
+y_test = torch.tensor([
+    [4.0], [6.0], [8.0]
+])
+
+# 3. モデル作成
+model = nn.Linear(1, 1)
+
+with torch.no_grad():
+    model.weight.fill_(0.0)
+    model.bias.fill_(0.0)
+
+# 4. 損失関数とOptimizer
+criterion = nn.MSELoss()
+
+optimizer = torch.optim.SGD(
+    model.parameters(),
+    lr=0.01
+)
+
+# 5. 学習
+model.train()
+
+for epoch in range(3000):
+    optimizer.zero_grad()
+
+    y_pred = model(x_train)
+    loss = criterion(y_pred, y_train)
+
+    loss.backward()
+    optimizer.step()
+
+# 6. モデル評価
+model.eval()
+
+with torch.no_grad():
+
+    # 学習データに対する評価
+    train_pred = model(x_train)
+    train_loss = criterion(train_pred, y_train)
+
+    # 未学習データに対する評価
+    test_pred = model(x_test)
+    test_loss = criterion(test_pred, y_test)
+
+# 7. 結果表示
+print("=== Model Parameters ===")
+print(f"weight: {model.weight.item():.6f}")
+print(f"bias  : {model.bias.item():.6f}")
+
+print("\n=== Evaluation ===")
+print(f"Train Loss: {train_loss.item():.10f}")
+print(f"Test Loss : {test_loss.item():.10f}")
+
+print("\n=== Test Prediction ===")
+
+for x, pred, target in zip(
+    x_test, test_pred, y_test
+):
+    print(
+        f"x={x.item():.1f}, "
+        f"pred={pred.item():.6f}, "
+        f"target={target.item():.1f}"
+    )
+```
+
+### 実行コマンド
+
+```powershell
+cd F:\010-Pytorch
+
+python .\90_weekly_review\04_training_loop\05_model_evaluation.py
+```
+
+### 期待される結果
+
+```text
+=== Model Parameters ===
+weight: 約2.000000
+bias  : 約1.000000
+
+=== Evaluation ===
+Train Loss: ほぼ0
+Test Loss : ほぼ0
+
+=== Test Prediction ===
+x=1.5, pred=約4.000000, target=4.0
+x=2.5, pred=約6.000000, target=6.0
+x=3.5, pred=約8.000000, target=8.0
+```
+
+※数値は理論上の目安。実際の出力は学習回数や浮動小数点演算の影響を受けるため、実行結果で確認する。
+
+---
+
+## 6. 今回追加した重要なコード
+
+前回までの学習ループは変更していない。
+
+今回新しく追加したのは、学習済みモデルを使って2種類の損失を計算する処理である。
+
+```python
+model.eval()
+
+with torch.no_grad():
+
+    train_pred = model(x_train)
+    train_loss = criterion(train_pred, y_train)
+
+    test_pred = model(x_test)
+    test_loss = criterion(test_pred, y_test)
+```
+
+### 学習データの評価
+
+```python
+train_pred = model(x_train)
+train_loss = criterion(train_pred, y_train)
+```
+
+学習済みモデルが、学習に使用したデータをどの程度正しく予測できるかを確認する。
+
+### 評価データの評価
+
+```python
+test_pred = model(x_test)
+test_loss = criterion(test_pred, y_test)
+```
+
+学習に使用していないデータに対して予測値を計算し、正解値との差をMSELossで評価する。
+
+### 評価時に実行しない処理
+
+```python
+loss.backward()
+optimizer.step()
+```
+
+これらは評価時には実行しない。
+
+評価データでパラメータを更新してしまうと、そのデータを未知データとして評価できなくなる。
+
+---
+
+## 7. 損失からモデルの状態を判断する
+
+Training LossとTest Lossの比較は、モデルの状態を判断するための手掛かりとなる。
+
+以下は説明用の仮の数値である。
+
+| ケース | Training Loss | Test Loss | 考えられる状態 |
+|---|---:|---:|---|
+| A | 0.01 | 0.02 | 両方の誤差が小さい |
+| B | 5.00 | 5.50 | 学習が不十分な可能性 |
+| C | 0.01 | 8.00 | 過学習などの可能性 |
+
+### 過学習（Overfitting）
+
+過学習とは、学習データに過度に適合し、未知データに対する予測性能が低下する状態である。
+
+例えば、
+
+```text
+Training Loss = 0.01
+Test Loss     = 8.00
+```
+
+のような場合、過学習を疑う。
+
+ただし、データ分布の違いや評価データの問題なども考えられるため、損失の比較だけで原因を断定することはできない。
+
+また、MSEの値は対象データの単位やスケールにも依存する。
+
+**Training Lossが小さいだけでは、モデルの性能が十分とは判断できない。**
+
+---
+
+## 8. OpenCV・Digital Twinとの関係
+
+今回のモデル評価は、将来のDigital Twinにおいても重要になる。
+
+例えば、RP2040やSTM32などで取得したセンサデータを使い、装置の状態を予測するモデルを考える。
+
+```text
+       実際の装置
+           |
+           v
+      センサデータ取得
+           |
+           v
+      データの記録
+           |
+           v
+       データの分割
+           |
+      +----+----+
+      |         |
+      v         v
+   学習用     評価用
+    データ     データ
+      |         |
+      v         |
+   モデル学習    |
+      |         |
+      v         |
+   学習済みモデル
+      |         |
+      +----+----+
+           |
+           v
+      推論・評価
+           |
+           v
+      予測性能の確認
+           |
+           v
+       Digital Twin
+```
+
+OpenCVによる画像処理でも同様の考え方が適用できる。
+
+| 項目 | センサデータ | OpenCV画像処理 |
+|---|---|---|
+| 入力 | 温度・振動・距離など | 画像・抽出特徴量 |
+| 予測対象 | 状態量など | 物体の種類・状態など |
+| 評価方法 | MSEなど | Accuracy・Recallなど |
+| 注意点 | 時系列データの相関 | 類似画像の混入 |
+
+### データ分割時の注意
+
+実際のデータでは、学習用と評価用を分ける際に注意が必要である。
+
+例えば、同じ装置から短い間隔で取得したセンサ値は、互いによく似ている可能性がある。
+
+また、連続撮影した画像も類似している場合がある。
+
+そのため、単純にランダム分割するだけでは、未知データに対する性能を適切に評価できないことがある。
+
+測定日、運転条件、撮影対象などを考慮してデータを分割する必要がある。
+
+---
+
+## 9. 理解確認
+
+### 問題
+
+ある学習済みモデルで、次の3件を予測した。
+
+| データ | 正解値 | 予測値 |
+|---|---:|---:|
+| 1 | 4.0 | 3.5 |
+| 2 | 6.0 | 6.0 |
+| 3 | 8.0 | 8.5 |
+
+評価損失（MSE）を求める。
+
+### 解答
+
+MSEの計算式は、
+
+$$
+L=\frac{1}{N}\sum_{i=1}^{N}(\hat{y}_i-y_i)^2
+$$
+
+である。
+
+今回の二乗誤差は、
+
+$$
+(3.5-4.0)^2=0.25
+$$
+
+$$
+(6.0-6.0)^2=0
+$$
+
+$$
+(8.5-8.0)^2=0.25
+$$
+
+したがって、
+
+$$
+L=\frac{0.25+0+0.25}{3}
+$$
+
+$$
+\boxed{L\approx0.166667}
+$$
+
+となる。
+
+PyTorchで確認する場合：
+
+```python
+import torch
+import torch.nn as nn
+
+y_pred = torch.tensor([
+    [3.5], [6.0], [8.5]
+])
+
+y_true = torch.tensor([
+    [4.0], [6.0], [8.0]
+])
+
+criterion = nn.MSELoss()
+loss = criterion(y_pred, y_true)
+
+print(loss.item())
+```
+
+期待される出力：
+
+```text
+0.1666666716337204
+```
+
+※浮動小数点演算によって末尾の数値は多少異なる場合がある。
+
+---
+
+## 10. 今回の重要ポイント
+
+### 学習と評価
+
+- 学習データを使ってモデルのパラメータを更新する。
+- 評価データはパラメータ更新には使用しない。
+- 学習済みモデルを評価モードに切り替える。
+- 評価時には通常、自動微分を無効化する。
+- 学習損失と評価損失を比較する。
+
+### 汎化性能
+
+- 未知データに対して適切に予測できる能力を汎化性能と呼ぶ。
+- Training Lossだけでは汎化性能を判断できない。
+- Test Lossを確認することで、未知データへの予測誤差を評価できる。
+- 過学習やデータ分布の違いにも注意する。
+
+### 今回の重要なコード
+
+```python
+model.eval()
+
+with torch.no_grad():
+    test_pred = model(x_test)
+    test_loss = criterion(test_pred, y_test)
+```
+
+---
+
+## 11. 学習処理の全体像
+
+これまで学習した内容を整理する。
+
+```text
+学習データ
+    |
+    v
+Tensor
+    |
+    v
+ニューラルネットワーク
+    |
+    v
+Forward
+    |
+    v
+Loss
+    |
+    v
+Backward
+    |
+    v
+Optimizer
+    |
+    v
+パラメータ更新
+    |
+    v
+学習済みモデル
+    |
+    v
+未知データで推論
+    |
+    v
+評価損失の計算
+    |
+    v
+モデル性能の確認
+```
+
+### 学習・推論・評価の基本コード
+
+**学習**
+
+```python
+model.train()
+
+for epoch in range(1000):
+    optimizer.zero_grad()
+
+    y_pred = model(x_train)
+    loss = criterion(y_pred, y_train)
+
+    loss.backward()
+    optimizer.step()
+```
+
+**推論**
+
+```python
+model.eval()
+
+with torch.no_grad():
+    prediction = model(x_test)
+```
+
+**評価**
+
+```python
+model.eval()
+
+with torch.no_grad():
+    prediction = model(x_test)
+    test_loss = criterion(prediction, y_test)
+```
+
+学習と推論、評価の基本構造は、モデルの種類が変わっても共通する部分が多い。
+
+---
+
+## 12. 次回予告
+
+### 第12回：Datasetの基礎
+
+これまでは、学習データを直接Tensorとして定義してきた。
+
+しかし、実際の開発では大量のデータを扱うことになる。
+
+例えば、
+
+- センサから取得した数千件の測定データ
+- OpenCVで取得した画像データ
+- CSVファイルに保存した実験データ
+
+などである。
+
+次回は、PyTorchの `Dataset` を使って学習データを管理する方法を学習する。
+
+DataLoaderはまだ導入せず、Datasetの仕組みを理解することに集中する。
+
+### 今回の結論
+
+**モデルの学習が成功したかどうかは、学習データの損失だけでは判断できない。**
+
+未知データを使って評価することで、実際の運用に必要な予測性能を確認する。
+
+Digital Twinの実現においても、実際の装置から取得したデータを適切に分割し、学習済みモデルを検証することが重要になる。

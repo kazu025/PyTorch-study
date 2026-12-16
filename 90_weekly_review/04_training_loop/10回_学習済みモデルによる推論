@@ -1,0 +1,619 @@
+# PyTorch・Digital Twin週次講座
+
+## 第10回：学習済みモデルによる推論（Inference）
+
+- 学習日：2026年12月10日
+- 学習テーマ：学習済みモデルを使った未知データの予測
+- 学習目標：学習と推論の違いを理解し、`model.eval()` と `torch.no_grad()` を使って新しいデータの予測値を計算できるようになる。
+
+---
+
+## 1. 前回の復習
+
+第9回では、複数の学習データを使って線形回帰モデルを学習した。
+
+### 学習データ
+
+| 入力 x | 正解値 y |
+|---:|---:|
+| 1.0 | 3.0 |
+| 2.0 | 5.0 |
+| 3.0 | 7.0 |
+| 4.0 | 9.0 |
+
+データには次の関係がある。
+
+$$
+y=2x+1
+$$
+
+モデルは、
+
+$$
+\hat{y}=wx+b
+$$
+
+である。
+
+PyTorchでは、次のモデルを使用した。
+
+```python
+model = nn.Linear(1, 1)
+```
+
+学習によって、重みとバイアスが以下の値に近づくことを目標とした。
+
+$$
+w\approx2,\qquad b\approx1
+$$
+
+今回は、この学習済みモデルを使用して未知データを予測する。
+
+---
+
+## 2. 推論（Inference）とは
+
+推論とは、学習済みモデルに新しい入力データを渡し、予測値を計算する処理である。
+
+例えば、学習時に使用していない、
+
+$$
+x=5
+$$
+
+を入力する。
+
+学習が理想的に完了していれば、
+
+$$
+\hat{y}=2\times5+1
+$$
+
+$$
+\boxed{\hat{y}=11}
+$$
+
+となる。
+
+### 学習と推論の違い
+
+| 処理 | 学習（Training） | 推論（Inference） |
+|---|---|---|
+| 入力データ | 学習データ | 新しいデータ |
+| Forward | 実行する | 実行する |
+| 損失計算 | 実行する | 必須ではない |
+| backward() | 実行する | 実行しない |
+| optimizer.step() | 実行する | 実行しない |
+| パラメータ更新 | あり | なし |
+| 正解値 | 教師あり学習では必要 | 必須ではない |
+
+**重要：推論では、学習済みパラメータを使って予測値を計算するだけであり、重みとバイアスの更新は行わない。**
+
+### 処理の流れ
+
+```text
+【学習】
+
+学習データ + 正解値
+        |
+        v
+      Forward
+        |
+        v
+    損失関数
+        |
+        v
+  loss.backward()
+        |
+        v
+  optimizer.step()
+        |
+        v
+パラメータを更新
+
+
+【推論】
+
+新しい入力データ
+        |
+        v
+   学習済みモデル
+        |
+        v
+      Forward
+        |
+        v
+       予測値
+```
+
+---
+
+## 3. 今回使用する未知データ
+
+今回の推論には、次の3件を使用する。
+
+| 入力値 | 理論上の正解値 |
+|---:|---:|
+| 1.5 | 4.0 |
+| 5.0 | 11.0 |
+| 6.0 | 13.0 |
+
+これらは学習時には使用していない入力値である。
+
+### 内挿と外挿
+
+学習に使用した入力値の範囲は、
+
+$$
+1\leq x\leq4
+$$
+
+である。
+
+**内挿（Interpolation）**
+
+学習範囲内にある、未使用の入力データを予測すること。
+
+例：
+
+$$
+x=1.5
+$$
+
+**外挿（Extrapolation）**
+
+学習範囲外の入力データを予測すること。
+
+例：
+
+$$
+x=5,\quad x=6
+$$
+
+一般に、学習範囲外のデータに対する予測には注意が必要である。
+
+今回のような単純な線形モデルで予測が一致していても、実際の装置で学習範囲外まで同じ関係が成立するとは限らない。
+
+---
+
+## 4. Pythonによる学習と推論
+
+保存先：
+
+`90_weekly_review/04_training_loop/04_model_inference.py`
+
+```python
+import torch
+import torch.nn as nn
+
+# 1. 学習データ
+x_train = torch.tensor([
+    [1.0],
+    [2.0],
+    [3.0],
+    [4.0]
+])
+
+y_train = torch.tensor([
+    [3.0],
+    [5.0],
+    [7.0],
+    [9.0]
+])
+
+# 2. モデル作成
+model = nn.Linear(1, 1)
+
+# 初期値を固定
+with torch.no_grad():
+    model.weight.fill_(0.0)
+    model.bias.fill_(0.0)
+
+# 3. 損失関数とOptimizer
+criterion = nn.MSELoss()
+
+optimizer = torch.optim.SGD(
+    model.parameters(),
+    lr=0.01
+)
+
+# 4. 学習
+model.train()
+
+for epoch in range(3000):
+    optimizer.zero_grad()
+
+    y_pred = model(x_train)
+    loss = criterion(y_pred, y_train)
+
+    loss.backward()
+    optimizer.step()
+
+print("=== Trained Model ===")
+print(f"weight: {model.weight.item():.4f}")
+print(f"bias  : {model.bias.item():.4f}")
+
+# 5. 未知データ
+x_test = torch.tensor([
+    [1.5],
+    [5.0],
+    [6.0]
+])
+
+# 6. 推論
+model.eval()
+
+with torch.no_grad():
+    y_test = model(x_test)
+
+# 7. 結果表示
+print("\n=== Inference ===")
+
+for x, y in zip(x_test, y_test):
+    print(
+        f"x={x.item():.1f}, "
+        f"prediction={y.item():.4f}"
+    )
+
+print("\nrequires_grad:",
+      y_test.requires_grad)
+```
+
+### 実行コマンド
+
+```powershell
+cd F:\010-Pytorch
+
+python .\90_weekly_review\04_training_loop\04_model_inference.py
+```
+
+### 期待される実行結果
+
+```text
+=== Trained Model ===
+weight: 2.0000
+bias  : 1.0000
+
+=== Inference ===
+x=1.5, prediction=4.0000
+x=5.0, prediction=11.0000
+x=6.0, prediction=13.0000
+
+requires_grad: False
+```
+
+上記は理想的な関係に基づく期待値である。
+
+実際の学習では有限回の更新と浮動小数点演算の影響により、末尾の数値が多少異なる場合がある。
+
+---
+
+## 5. model.eval()の役割
+
+推論時には、次のコードを使用する。
+
+```python
+model.eval()
+```
+
+これは、モデルを評価モードに切り替える処理である。
+
+一方、学習時には、
+
+```python
+model.train()
+```
+
+を使用する。
+
+### 違い
+
+| メソッド | 役割 |
+|---|---|
+| `model.train()` | 学習モードに切り替える |
+| `model.eval()` | 評価モードに切り替える |
+
+今回使用した `nn.Linear` では、どちらのモードでもForwardの計算式は変わらない。
+
+しかし、今後使用する可能性のあるDropoutやBatch Normalizationなどは、学習モードと評価モードで動作が異なる。
+
+そのため、推論時は `model.eval()` を使用する。
+
+**注意：`model.eval()` は自動微分を無効化する処理ではない。**
+
+---
+
+## 6. torch.no_grad()の役割
+
+推論時には、通常、勾配計算が必要ない。
+
+そのため、以下のように記述する。
+
+```python
+with torch.no_grad():
+    y_test = model(x_test)
+```
+
+このブロック内では、通常の自動微分用計算グラフが構築されない。
+
+### 効果
+
+- 自動微分の追跡を無効にする。
+- 計算グラフに必要なメモリを削減できる。
+- 勾配計算に関連する処理負荷を減らせる。
+- モデルのパラメータ自体は変更しない。
+
+今回の推論結果では、
+
+```text
+requires_grad: False
+```
+
+となる。
+
+### model.eval()とtorch.no_grad()の違い
+
+| 項目 | model.eval() | torch.no_grad() |
+|---|---|---|
+| 評価モードに切り替える | ○ | × |
+| 自動微分の追跡を無効化する | × | ○ |
+| パラメータを更新する | × | × |
+| 推論時に利用する | ○ | ○ |
+
+両者は異なる目的を持つ。
+
+### 推論時の基本コード
+
+```python
+model.eval()
+
+with torch.no_grad():
+    prediction = model(x_test)
+```
+
+**この3行は、今後のPyTorch学習でも繰り返し使用する基本形である。**
+
+---
+
+## 7. Tensorのshape
+
+今回の推論データは、
+
+```python
+x_test = torch.tensor([
+    [1.5],
+    [5.0],
+    [6.0]
+])
+```
+
+である。
+
+形状は、
+
+```text
+torch.Size([3, 1])
+```
+
+となる。
+
+意味は、
+
+```text
+(3, 1)
+ |  |
+ |  +-- 1件あたりの特徴量数
+ +----- 推論するデータ件数
+```
+
+である。
+
+モデルは、
+
+```python
+model = nn.Linear(1, 1)
+```
+
+なので、出力テンソルのshapeも、
+
+```text
+torch.Size([3, 1])
+```
+
+となる。
+
+**学習時と推論時ではデータ件数が異なってもよいが、モデルが要求する入力特徴量数は一致させる必要がある。**
+
+---
+
+## 8. OpenCV・Digital Twinとの関係
+
+今回学習した推論処理は、Digital Twinを構成する状態推定部分に応用できる。
+
+例えば、次のような処理を考える。
+
+```text
+      実際の装置
+          |
+          v
+     カメラ・センサ
+          |
+          v
+       データ取得
+          |
+          v
+    OpenCVによる前処理
+          |
+          v
+      特徴量を抽出
+          |
+          v
+    PyTorchテンソル
+          |
+          v
+      学習済みモデル
+          |
+          v
+          推論
+          |
+          v
+    位置・距離・状態推定
+          |
+          v
+       Digital Twin
+```
+
+例えば、OpenCVで抽出した輪郭の面積や中心座標から、実際の装置の状態を推定するモデルを構築できる。
+
+また、組込みマイコンで取得したセンサデータをUARTやTCP/UDP通信でPCへ転送し、PyTorchによって推論する構成も考えられる。
+
+推論時は、学習時と同じ入力形式や前処理を使用する必要がある。
+
+---
+
+## 9. 今回の理解確認
+
+次の学習済みモデルを考える。
+
+$$
+\hat{y}=wx+b
+$$
+
+パラメータは、
+
+$$
+w=3,\quad b=-1
+$$
+
+入力は、
+
+$$
+x=4
+$$
+
+とする。
+
+### 問題
+
+1. 推論結果 `y.item()` はいくつになるか。
+2. 推論後の重みは変化するか。
+
+### 解答
+
+$$
+\hat{y}=3\times4-1
+$$
+
+$$
+\boxed{\hat{y}=11}
+$$
+
+推論では `optimizer.step()` を実行しないため、重みは変化しない。
+
+```text
+prediction = 11.0
+weight = 3.0
+bias = -1.0
+```
+
+---
+
+## 10. 今日の要点
+
+### 推論
+
+- 推論は、学習済みモデルで新しいデータの予測値を求める処理。
+- 推論時にはForwardを実行する。
+- 通常、BackwardやOptimizerによる更新は行わない。
+- 学習時と同じ入力形式と前処理を使用する。
+
+### model.eval()
+
+- モデルを評価モードに切り替える。
+- DropoutやBatch Normalizationなどの動作に影響する。
+- 自動微分を無効化する処理ではない。
+
+### torch.no_grad()
+
+- 自動微分の追跡を無効化する。
+- 推論時のメモリ消費を抑えられる。
+- パラメータの値は変更しない。
+
+### 推論の基本形
+
+```python
+model.eval()
+
+with torch.no_grad():
+    y_pred = model(x_test)
+```
+
+---
+
+## 11. 学習と推論の基本構造
+
+### 学習
+
+```python
+model.train()
+
+for epoch in range(1000):
+    optimizer.zero_grad()
+
+    y_pred = model(x_train)
+    loss = criterion(y_pred, y_train)
+
+    loss.backward()
+    optimizer.step()
+```
+
+### 推論
+
+```python
+model.eval()
+
+with torch.no_grad():
+    y_pred = model(x_test)
+```
+
+**モデルの種類が変わっても、学習と推論の基本的な流れは共通している。**
+
+扱うデータや目的に応じて、主に以下を変更する。
+
+- 入力データと前処理
+- モデルの構造
+- 損失関数
+- Optimizerと学習条件
+- 出力の解釈と評価方法
+
+---
+
+## 12. 次回予告
+
+**第11回：未知データによるモデルの評価**
+
+次回は、学習済みモデルの予測値が、正解値にどの程度近いかを評価する。
+
+学習データと評価データを分け、それぞれの損失を比較する。
+
+学習データに対する損失：
+
+$$
+L_{\mathrm{train}}
+=
+\frac{1}{N_{\mathrm{train}}}
+\sum_i(\hat{y}_i-y_i)^2
+$$
+
+評価データに対する損失：
+
+$$
+L_{\mathrm{test}}
+=
+\frac{1}{N_{\mathrm{test}}}
+\sum_i(\hat{y}_i-y_i)^2
+$$
+
+重要なのは、**学習データで損失が小さくなったことと、未知データでも正しく予測できることは別である**という点。
+
+今後は、モデルの汎化性能を確認する方法を学び、画像分類やDigital Twinに応用していく。

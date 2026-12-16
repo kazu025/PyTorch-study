@@ -1,0 +1,482 @@
+# PyTorch・Digital Twin週次講座
+
+## 第9回：複数の学習データを使った線形回帰
+
+- 学習日：2026年12月10日
+- 学習テーマ：複数の学習データをまとめて処理する
+- 学習目標：バッチ形式のテンソルを理解し、複数データから重みとバイアスを学習する仕組みを確認する。
+
+---
+
+## 1. 前回の復習
+
+前回は、学習ループの基本構造を学習した。
+
+```python
+for epoch in range(10):
+    optimizer.zero_grad()
+
+    y_pred = model(x)
+    loss = criterion(y_pred, y_true)
+
+    loss.backward()
+    optimizer.step()
+```
+
+各処理の役割は次のとおり。
+
+| 処理 | 役割 |
+|---|---|
+| `optimizer.zero_grad()` | 勾配をリセット |
+| `model(x)` | 予測値を計算 |
+| `criterion()` | 損失を計算 |
+| `loss.backward()` | 勾配を計算 |
+| `optimizer.step()` | 重みとバイアスを更新 |
+
+今回は、この学習ループを変更せずに、学習データを1件から4件に増やす。
+
+---
+
+## 2. 今回使用する学習データ
+
+次の4件を使用する。
+
+| 入力 x | 正解値 y |
+|---:|---:|
+| 1.0 | 3.0 |
+| 2.0 | 5.0 |
+| 3.0 | 7.0 |
+| 4.0 | 9.0 |
+
+これらのデータには、以下の関係がある。
+
+$$
+\boxed{y=2x+1}
+$$
+
+今回のモデルは、
+
+$$
+\hat{y}=wx+b
+$$
+
+である。
+
+学習によって、
+
+$$
+w\approx2,\qquad b\approx1
+$$
+
+に近づくことを目標とする。
+
+---
+
+## 3. 複数データのテンソル
+
+入力データを、次のように定義する。
+
+```python
+x = torch.tensor([
+    [1.0],
+    [2.0],
+    [3.0],
+    [4.0]
+])
+
+y_true = torch.tensor([
+    [3.0],
+    [5.0],
+    [7.0],
+    [9.0]
+])
+```
+
+### shapeの確認
+
+```python
+print(x.shape)
+print(x.ndim)
+print(x.numel())
+```
+
+期待される結果：
+
+```text
+torch.Size([4, 1])
+2
+4
+```
+
+今回のshapeは、
+
+```text
+(4, 1)
+ |  |
+ |  +-- 1件あたりの特徴量数
+ +----- データ件数（バッチサイズ）
+```
+
+を意味する。
+
+**重要：`nn.Linear(1, 1)` は、4件の入力データをまとめて処理できる。**
+
+入力と出力のshapeは、どちらも `(4, 1)` となる。
+
+---
+
+## 4. MSELossによる複数データの損失計算
+
+平均二乗誤差（MSE）の計算式は、
+
+$$
+\boxed{
+L=\frac{1}{N}\sum_{i=1}^{N}(\hat{y}_i-y_i)^2
+}
+$$
+
+今回は4件なので、
+
+$$
+L=\frac{1}{4}\sum_{i=1}^{4}(\hat{y}_i-y_i)^2
+$$
+
+となる。
+
+### 初期パラメータが0の場合
+
+$$
+w=0,\quad b=0
+$$
+
+であれば、すべての予測値は0になる。
+
+| 入力 | 予測値 | 正解値 | 二乗誤差 |
+|---:|---:|---:|---:|
+| 1 | 0 | 3 | 9 |
+| 2 | 0 | 5 | 25 |
+| 3 | 0 | 7 | 49 |
+| 4 | 0 | 9 | 81 |
+
+したがって、
+
+$$
+L=\frac{9+25+49+81}{4}
+$$
+
+$$
+\boxed{L=41}
+$$
+
+となる。
+
+学習によって重みとバイアスが更新されると、この損失が小さくなることを期待する。
+
+---
+
+## 5. Pythonによる動作確認
+
+保存先：
+
+`90_weekly_review/04_training_loop/03_multi_data_training.py`
+
+```python
+import torch
+import torch.nn as nn
+
+# 1. 学習データ
+x = torch.tensor([
+    [1.0],
+    [2.0],
+    [3.0],
+    [4.0]
+])
+
+y_true = torch.tensor([
+    [3.0],
+    [5.0],
+    [7.0],
+    [9.0]
+])
+
+# 2. モデル
+model = nn.Linear(1, 1)
+
+# 初期パラメータを固定
+with torch.no_grad():
+    model.weight.fill_(0.0)
+    model.bias.fill_(0.0)
+
+# 3. 損失関数とOptimizer
+criterion = nn.MSELoss()
+optimizer = torch.optim.SGD(
+    model.parameters(),
+    lr=0.01
+)
+
+print("x.shape:", x.shape)
+
+# 4. 学習ループ
+for epoch in range(1000):
+    optimizer.zero_grad()
+
+    y_pred = model(x)
+    loss = criterion(y_pred, y_true)
+
+    loss.backward()
+    optimizer.step()
+
+    if (epoch + 1) % 200 == 0:
+        print(
+            f"Epoch {epoch + 1}: "
+            f"loss={loss.item():.6f}"
+        )
+
+# 5. 最終結果
+with torch.no_grad():
+    y_pred = model(x)
+    final_loss = criterion(y_pred, y_true)
+
+print("\n=== Final Result ===")
+print(f"weight = {model.weight.item():.4f}")
+print(f"bias   = {model.bias.item():.4f}")
+print(f"loss   = {final_loss.item():.6f}")
+print("prediction:")
+print(y_pred)
+```
+
+### 実行コマンド
+
+```powershell
+cd F:\010-Pytorch
+
+python .\90_weekly_review\04_training_loop\03_multi_data_training.py
+```
+
+### 期待される結果
+
+- Epochが進むにつれて損失が減少する。
+- weightが2に近づく。
+- biasが1に近づく。
+- 4件の予測値が、それぞれ3、5、7、9に近づく。
+
+ただし、1000 Epochでは必ずしも重みとバイアスが正確に2と1になるわけではない。
+
+実際の数値はPythonの実行結果で確認する。
+
+---
+
+## 6. 今回の重要なポイント
+
+### ① 複数データをまとめて処理する
+
+```python
+y_pred = model(x)
+```
+
+この1行で4件すべての予測値を計算する。
+
+入力テンソルのshapeは、
+
+```text
+(4, 1)
+```
+
+出力テンソルも、
+
+```text
+(4, 1)
+```
+
+となる。
+
+モデルの入力特徴量数が1なので、`nn.Linear(1, 1)` をそのまま使用できる。
+
+### ② MSELossが4件分を平均する
+
+```python
+loss = criterion(y_pred, y_true)
+```
+
+`nn.MSELoss()` のデフォルトは `reduction="mean"` である。
+
+今回の4件について二乗誤差を計算し、その平均を求める。
+
+### ③ backward()が4件分の損失から勾配を計算する
+
+```python
+loss.backward()
+```
+
+4件分の平均損失に対して、重みとバイアスの勾配を計算する。
+
+### ④ 学習ループ自体は変わらない
+
+学習データが1件から4件に増えても、学習ループの基本構造は同じである。
+
+```text
+入力（4件）
+    |
+    v
+nn.Linear
+    |
+    v
+予測値（4件）
+    |
+    v
+MSELoss（平均）
+    |
+    v
+loss.backward()
+    |
+    v
+optimizer.step()
+```
+
+---
+
+## 7. OpenCV・Digital Twinとの関係
+
+これまで学習してきたOpenCVでは、画像から輪郭や面積、中心座標を取得した。
+
+例えば、物体の面積と実測距離の関係を学習する場合、以下のようなデータを準備できる。
+
+| 画像から抽出した面積（例） | 実測距離（例） |
+|---:|---:|
+| 100 | 40 |
+| 200 | 30 |
+| 300 | 20 |
+| 400 | 10 |
+
+この表は説明用の仮データであり、実際の画像面積と距離の関係を表すものではない。
+
+モデルに複数の測定データを入力し、予測値と実測値の誤差が小さくなるように学習する。
+
+```text
+カメラ画像
+    |
+    v
+OpenCVで特徴量抽出
+    |
+    v
+複数の測定データ
+    |
+    v
+PyTorchテンソル
+    |
+    v
+nn.Linear
+    |
+    v
+MSELoss
+    |
+    v
+学習ループ
+    |
+    v
+学習済みモデル
+```
+
+実際の装置の状態推定では、十分な学習データと未学習データによる検証が必要になる。
+
+---
+
+## 8. 理解確認の小問
+
+次のテンソルを考える。
+
+```python
+x = torch.tensor([
+    [1.0, 2.0],
+    [3.0, 4.0],
+    [5.0, 6.0]
+])
+```
+
+### 問題
+
+1. `x.shape` はいくつか。
+2. 入力特徴量数はいくつか。
+3. `nn.Linear(2, 1)` に入力した場合、出力テンソルのshapeはいくつか。
+
+### 解答
+
+入力テンソルは3行2列なので、
+
+```text
+x.shape = (3, 2)
+```
+
+となる。
+
+3件のデータがあり、それぞれの特徴量は2個である。
+
+`nn.Linear(2, 1)` は2個の特徴量から1個の値を出力する。
+
+したがって、
+
+```text
+output.shape = (3, 1)
+```
+
+となる。
+
+---
+
+## 9. 今回の要点
+
+- 複数データを1つのテンソルにまとめて扱える。
+- `shape=(4,1)` は、4件のデータと1個の特徴量を表す。
+- `nn.Linear(1,1)` は4件をまとめて処理できる。
+- `MSELoss` は4件の二乗誤差の平均を計算する。
+- `backward()` は平均損失から勾配を計算する。
+- 学習データが増えても、基本的な学習ループは変わらない。
+
+### 今回の重要な関係
+
+$$
+\boxed{\hat{y}=wx+b}
+$$
+
+今回の目標は、
+
+$$
+\boxed{w\approx2,\quad b\approx1}
+$$
+
+である。
+
+---
+
+## 10. 次回予告
+
+**第10回：学習済みモデルによる推論（Inference）**
+
+次回は、学習に使用していない入力データをモデルに渡して予測値を求める。
+
+例えば、
+
+```python
+x_test = torch.tensor([
+    [1.5],
+    [5.0],
+    [6.0]
+])
+```
+
+を使用する。
+
+推論時には、
+
+```python
+model.eval()
+
+with torch.no_grad():
+    y_pred = model(x_test)
+```
+
+という処理を使用する。
+
+学習と推論の違いを理解し、モデルが未知の入力に対してどのような値を出力するか確認する。
+
+最終的には、OpenCVで抽出した特徴量やセンサデータを学習済みモデルに入力し、Digital Twinで状態推定に利用することを目標とする。
