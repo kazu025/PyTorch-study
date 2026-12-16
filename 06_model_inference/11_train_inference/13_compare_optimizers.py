@@ -33,7 +33,7 @@ learning_rate = 0.01
 # 2. 初期状態を揃える
 # -----------------------------------
 initial_model = NeuralNetwork()
-
+# 初期パラメータ(重み・バイアス)を保存
 initial_state = {
     name: param.clone()
     for name, param in initial_model.state_dict().items()

@@ -37,7 +37,8 @@ PyTorchの学習用サンプルと実行結果をまとめるリポジトリで�
 ├── 08_classification/
 ├── 09_data_loading/
 ├── 10_data_preprocessing/
-└── 11_model_evaluation/
+├── 11_model_evaluation/
+└── 12_image_classification/
 ```
 
 ## 学習の流れ
@@ -53,6 +54,7 @@ PyTorchの学習用サンプルと実行結果をまとめるリポジトリで�
 9. DatasetとDataLoaderを使い、データをミニバッチ単位で学習する。
 10. 数値・欠損値・カテゴリを、モデルが学習しやすい形式へ前処理する。
 11. Accuracy以外の評価指標と混同行列を使い、分類結果を詳しく確認する。
+12. CNNの畳み込み処理を使い、画像から局所的な特徴を取り出す。
 
 ## 実行環境
 
@@ -84,6 +86,13 @@ python .\11_model_evaluation\30_classification_threshold.py
 python .\11_model_evaluation\31_roc_curve_auc.py
 python .\11_model_evaluation\32_multiclass_classification_metrics.py
 python .\11_model_evaluation\33_k_fold_cross_validation.py
+python .\12_image_classification\34_convolution_basics.py
+python .\12_image_classification\35_relu_pooling.py
+python .\12_image_classification\36_simple_cnn.py
+python .\12_image_classification\37_cnn_feature_maps.py
+python .\12_image_classification\38_two_conv_layers.py
+python .\12_image_classification\39_translation_augmentation.py
+python .\12_image_classification\40_compare_cnn_depth.py
 ```
 
 各章の実行順序と確認済み結果は、それぞれのREADMEを参照してください。
